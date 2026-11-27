@@ -1,0 +1,25 @@
+{
+  // A "task" is a command VS Code can run for you. This one compiles Chronicle.
+  // Trigger it with:  Terminal -> Run Build Task...  (or Ctrl+Shift+B)
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build chronicle",
+      "type": "process",
+      "command": "C:\\Users\\shahi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\\mingw64\\bin\\g++.exe",
+      "args": [
+        "-std=c++17", "-g", "-Wall", "-Wextra",
+        "${workspaceFolder}\\src\\common\\Hash.cpp",
+        "${workspaceFolder}\\src\\model\\ObjectStore.cpp",
+        "${workspaceFolder}\\src\\model\\Repository.cpp",
+        "${workspaceFolder}\\src\\view\\ConsoleView.cpp",
+        "${workspaceFolder}\\src\\controller\\AppController.cpp",
+        "${workspaceFolder}\\src\\main.cpp",
+        "-o", "${workspaceFolder}\\chronicle.exe"
+      ],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$gcc"],   // lets VS Code parse g++ errors into clickable links
+      "detail": "Compile all Chronicle sources with g++ (debug symbols on)."
+    }
+  ]
+}

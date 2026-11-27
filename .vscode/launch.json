@@ -1,0 +1,30 @@
+{
+  // A "launch" config tells VS Code how to RUN and DEBUG the program.
+  // Press F5 to build (via preLaunchTask) and start debugging.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug Chronicle",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}\\chronicle.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}",
+      "environment": [],
+      // Use an EXTERNAL console so you can type into the menu interactively.
+      "externalConsole": true,
+      "MIMode": "gdb",
+      "miDebuggerPath": "C:\\Users\\shahi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\\mingw64\\bin\\gdb.exe",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb (nicer variable display)",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ],
+      // Build first, so you always debug the latest code.
+      "preLaunchTask": "build chronicle"
+    }
+  ]
+}
