@@ -6,15 +6,10 @@
     {
       "label": "build chronicle",
       "type": "process",
-      "command": "C:\\Users\\shahi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\\mingw64\\bin\\g++.exe",
+      "command": "g++",
       "args": [
         "-std=c++17", "-g", "-Wall", "-Wextra",
-        "${workspaceFolder}\\src\\common\\Hash.cpp",
-        "${workspaceFolder}\\src\\model\\ObjectStore.cpp",
-        "${workspaceFolder}\\src\\model\\Repository.cpp",
-        "${workspaceFolder}\\src\\view\\ConsoleView.cpp",
-        "${workspaceFolder}\\src\\controller\\AppController.cpp",
-        "${workspaceFolder}\\src\\main.cpp",
+        "${workspaceFolder}\\chronicle.cpp",
         "-o", "${workspaceFolder}\\chronicle.exe"
       ],
       "group": { "kind": "build", "isDefault": true },

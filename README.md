@@ -1,83 +1,56 @@
 # Chronicle — *Git for your brain*
 
-A versioned, linked note-taking system, written in **C++17** and structured with the
-**MVC (Model–View–Controller)** architecture.
+A versioned note-taking system written in **C++17**, in one file.
 
-Underneath a simple note app, Chronicle is almost pure Data Structures & Algorithms:
-a **hash map** stores note content by fingerprint, and a **DAG** records how your
-notes evolved over time. Later waves add a **graph** of `[[wiki-links]]` between notes
-with **BFS/DFS**, connected components, and shortest paths.
+Every edit you make lives in a scratch "working set" until you **commit** it.
+A commit snapshots your notes and remembers which commit came before it —
+chain enough commits together and you get a full version history you can
+walk back through, just like Git.
 
----
+## Where the DSA lives
 
-## Architecture: the folders *are* the MVC
+| Feature                 | Data structure / algorithm                  |
+|--------------------------|---------------------------------------------|
+| Fingerprint a commit      | **Hashing** (FNV-1a)                        |
+| Store & look up commits   | **Hash map** (`unordered_map<id, Commit>`)  |
+| Version history            | **DAG** — each commit points at its parent |
+| Walk history                | DAG traversal (follow the parent links)   |
+| Visualize the DAG            | Commit graph, printed or exported as HTML |
 
-```
-src/
-├── common/         Shared helper: the hash (fingerprint) function.
-├── model/          THE DATA + THE RULES.  All DSA lives here.
-│   ├── Objects.h       Blob / Tree / Commit — the 3 stored shapes.
-│   ├── ObjectStore.*   Content-addressed HASH MAP (hash -> object).
-│   └── Repository.*    Version control: commit(), history() [walks the DAG].
-├── view/           What the user SEES. Console printing + input. No logic.
-│   └── ConsoleView.*
-├── controller/     The TRAFFIC COP. Reads input -> tells model -> tells view.
-│   └── AppController.*
-└── main.cpp        Ignition: builds the 3 pieces and wires them together.
-```
-
-**The one rule of MVC here:** dependencies point *inward*.
-`main → controller → view/model`, and `view → model` (for plain data types only).
-The **Model never depends on the View or Controller.** That is why you could
-replace the console with a GUI by editing only `view/`.
-
----
-
-## Where the DSA lives (your grade sheet)
-
-| Feature                          | Data structure / algorithm            | Where                     |
-|----------------------------------|---------------------------------------|---------------------------|
-| Store note versions, de-dupe     | **Hash map** (content-addressed)      | `ObjectStore`             |
-| A snapshot of all notes          | **Tree object** (ordered map)         | `Objects.h` / `commit()`  |
-| Version history (branches later) | **DAG** (commit -> parent links)      | `Commit.parents`          |
-| Walk history                     | **DAG / linked traversal**            | `Repository::history()`   |
-| *(Wave 2)* note `[[links]]`      | **Graph** (adjacency list)            | `NoteGraph`               |
-| *(Wave 2)* "related notes"       | **BFS / DFS**                         | `NoteGraph`               |
-| *(Wave 3)* "how are A & B linked"| **Shortest path (BFS)**               | `NoteGraph`               |
-
----
+Everything is built on **one data structure**: a hash map of commits. A
+commit holds its own full snapshot of the notes directly, so there's no
+separate blob/tree indirection to track — the hash map *is* the store, and
+the version history is just commits chained by parent id.
 
 ## Build & run
 
-You need a **C++17** compiler. Pick ONE of the following.
+You need a **C++17** compiler. Pick ONE:
 
-### Option A — g++ (MinGW-w64), the quick path
-Install MSYS2 from https://www.msys2.org, then in its terminal:
-`pacman -S mingw-w64-ucrt-x86_64-gcc`
-Add `C:\msys64\ucrt64\bin` to your PATH. Then, from this folder:
-
+### Option A — g++ (MinGW-w64)
 ```
-g++ -std=c++17 src/common/Hash.cpp src/model/ObjectStore.cpp src/model/Repository.cpp src/view/ConsoleView.cpp src/controller/AppController.cpp src/main.cpp -o chronicle
+g++ -std=c++17 chronicle.cpp -o chronicle
 ./chronicle
 ```
+(Or just run `build.bat`.)
 
-(Or just run `build.bat` — it does the same thing.)
-
-### Option B — Visual Studio (matches your original choice)
-1. Install **Visual Studio Community** with the *"Desktop development with C++"* workload.
-2. File → Open → **CMake…** and pick this folder (it uses `CMakeLists.txt`).
-3. Press the green **▶ Run** button. Visual Studio builds and runs it.
+### Option B — Visual Studio
+File → Open → **CMake…**, pick this folder, press **▶ Run**.
 
 ### Option C — VS Code
-Install the *C/C++* and *CMake Tools* extensions plus a compiler (Option A),
-then open this folder and hit **Build**.
+Install the *C/C++* and *CMake Tools* extensions, open this folder, hit **Build**.
 
----
+## Using it
 
-## Roadmap (we build in waves; each wave runs)
+```
+1. Add / edit a note
+2. Delete a note
+3. List current notes
+4. Commit (snapshot current notes)
+5. Show history
+6. Show commit graph (console)
+7. Export commit graph (graph.html)
+0. Exit
+```
 
-- **Wave 1 (done):** notes, commits, history. Hash map + DAG + full MVC skeleton.
-- **Wave 2:** `[[wiki-links]]` → note **graph**, `related` (BFS), `orphans`,
-  and Graphviz `.dot` export so you can *see* your knowledge graph.
-- **Wave 3:** time-travel (checkout an old commit), `path A B` (shortest path),
-  and graph **diff** between two commits.
+Option 7 writes `graph.html` — open it in any browser for a styled view of
+the commit chain (newest on top), instead of plain text in the terminal.
