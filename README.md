@@ -1,53 +1,61 @@
-# Chronicle: *Git for your brain*
+# Chronicle
 
-A versioned note-taking system in **C++17**. You edit notes, **commit** a
-snapshot, and later walk back through history, **restore** old versions,
-**diff** two versions, work on **branches** and **merge** them, just like Git.
+Chronicle is a note-taking program in C++17 that keeps every version of your notes, the way Git keeps versions of code. You edit notes, commit a snapshot, and later look back through the history. You can restore an old version, compare two versions line by line, try ideas on a branch and merge the branch back.
 
-All data structures are **written by hand** in `chronicle.cpp`. The only
-library types used are `std::string` and streams for text and printing.
-There are no STL containers (`vector`, `map`, `unordered_map`, ...).
+We wrote every data structure ourselves. The only library types we use are `std::string` and streams. There is no `vector`, `map` or `unordered_map` anywhere.
 
-## Data structures and why we chose them
+## Who owns which part
 
-| # | Structure | Used for | Why this one |
-|---|-----------|----------|--------------|
-| 1 | **FNV-1a hash** | Commit IDs | Turns a snapshot into a short, repeatable 8-character ID |
-| 2 | **Stack** (linked list) | Undo / redo | The last edit is the first one undone (LIFO) |
-| 3 | **Queue** (linked list) | BFS over history | BFS visits commits in order, newest first |
-| 4 | **Hash table** (separate chaining) | Commits by ID, branches by name | Lookups by ID happen all the time, so we want O(1) average |
-| 5 | **Binary search tree** | Notes, by name | Fast search by name, and in-order traversal lists notes A to Z |
-| 6 | **DAG** (commits with 1 or 2 parents) | Version history | Branching gives a commit many children. Merging gives one commit two parents. That is a directed acyclic graph |
-| 7 | **LCS** (dynamic programming) | Diff between versions | The longest common subsequence of lines shows exactly what was added or removed |
+The code is split into five parts so each team member can explain their own.
+
+| Part | File | What's in it |
+|------|------|--------------|
+| 1 | `hashtable.h` | FNV-1a hash and the hash table (separate chaining, rehash at 75%) |
+| 2 | `notetree.h` | Binary search tree that holds the notes, sorted by name |
+| 3 | `stackqueue.h` | Stack and queue as linked lists. The stack drives undo/redo, the queue drives BFS |
+| 4 | `notebook.h` | Commits, branches, merge and history (the commit DAG) |
+| 5 | `diff.h`, `main.cpp` | LCS line diff, the HTML graph export and the menu |
+
+`tests.cpp` checks all five parts.
+
+## Why we picked each structure
+
+| Structure | Used for | Reason |
+|-----------|----------|--------|
+| Hash table | Commits by id, branches by name | We look up commits by id all the time, and this is O(1) on average |
+| Binary search tree | Notes | Searching by name is fast, and an in-order walk lists the notes A to Z |
+| Stack | Undo and redo | The last edit you made is the first one you want back |
+| Queue | Walking the history | BFS visits commits newest first |
+| DAG | Version history | A branch gives a commit two children. A merge gives a commit two parents. A linked list can't hold either |
+| LCS table | Diff | The longest common run of lines tells us which lines were added or removed |
+| FNV-1a | Commit ids | Short and the same every time for the same input |
 
 ## Time complexity
 
-`n` = number of notes, `C` = commits, `B` = branches, `L`/`M` = lines in two texts.
+n is the number of notes, C the number of commits, L and M the lines in two versions of a note.
 
 | Operation | Structure | Time |
 |-----------|-----------|------|
-| Add / edit / search / delete a note | BST | O(log n) average, O(n) worst (names added in sorted order) |
-| List all notes (A to Z) | BST in-order traversal | O(n) |
-| Undo / redo | Stack | O(1) |
-| Look up a commit or branch | Hash table | O(1) average |
-| Commit | Copy the BST + hash | O(n) |
-| Restore a commit / switch branch | Hash lookup + copy the BST | O(n) |
-| Merge | Insert other branch's notes into a copy | O(n log n) |
+| Add, edit, search or delete a note | BST | O(log n) average, O(n) worst case (names added in sorted order) |
+| List all notes | BST in-order walk | O(n) |
+| Undo, redo | Stack | O(1) |
+| Find a commit or branch | Hash table | O(1) average |
+| Commit, restore, switch branch | Copy the BST | O(n) |
+| Merge | Insert their notes into a copy of ours | O(n log n) |
 | History | BFS over the DAG | O(C) |
 | Diff one note | LCS table | O(L × M) time and memory |
-| Hash table rehash (when 75% full) | | O(size), O(1) amortised per insert |
+| Rehash | Hash table | O(size), but O(1) amortised per insert |
 
 ## Build and run
 
 You need a C++17 compiler.
 
 ```
-g++ -std=c++17 chronicle.cpp -o chronicle
+g++ -std=c++17 main.cpp -o chronicle
 ./chronicle
 ```
 
-On Windows you can also run `build.bat`, or open the folder in
-Visual Studio / VS Code (CMake).
+On Windows you can run `build.bat`, or open the folder in Visual Studio or VS Code (CMake).
 
 ## The menu
 
@@ -60,31 +68,26 @@ Visual Studio / VS Code (CMake).
   OTHER     15 Export graph.html   0 Exit
 ```
 
-Input is checked everywhere: letters or out-of-range numbers in the menu,
-empty names, unknown notes, commits or branches, branch names with spaces,
-committing with no changes, and switching branch with unsaved work are all
-refused with a clear `[!]` message.
+The program checks every input. Letters in the menu, empty names, unknown notes, commits or branches, branch names with spaces, committing with no changes and switching branch with unsaved work all get a `[!]` message instead of a crash.
 
-Option 15 writes `graph.html`, a page showing every commit on every branch
-(merge commits are highlighted). Open it in any browser.
+Option 15 writes `graph.html`, which shows every commit on every branch with merges marked. Open it in a browser.
 
 ## Tests
 
-`tests.cpp` has 53 checks covering **normal**, **boundary** and **invalid**
-input for every data structure and every notebook feature.
+`tests.cpp` has 53 checks. They cover normal use, boundary cases (empty structures, nothing to undo, 1,000 inserts that force rehashing) and invalid input.
 
 ```
 g++ -std=c++17 tests.cpp -o tests
 ./tests
 ```
 
-Expected last line: `53 passed, 0 failed`.
+The last line should read `53 passed, 0 failed`.
 
-## Quick demo script
+## Demo
 
-1. `1` add note `plan` → `7` commit "first"
-2. `11` new branch `idea` → `12` switch to `idea`
-3. `1` edit `plan` → `7` commit "new idea"
-4. `12` switch to `main` → `13` merge `idea`
-5. `8` history (the merge commit has 2 parents) → `10` diff `plan`
+1. `1` add a note called `plan`, then `7` commit it
+2. `11` make a branch `idea`, then `12` switch to it
+3. `1` edit `plan`, `5` undo, `6` redo, `7` commit
+4. `12` switch back to `main`, `13` merge `idea`
+5. `8` show the history (the merge has two parents), `10` diff `plan`
 6. `15` export and open `graph.html`

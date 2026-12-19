@@ -9,7 +9,7 @@
       "command": "g++",
       "args": [
         "-std=c++17", "-g", "-Wall", "-Wextra",
-        "${workspaceFolder}\\chronicle.cpp",
+        "${workspaceFolder}\\main.cpp",
         "-o", "${workspaceFolder}\\chronicle.exe"
       ],
       "group": { "kind": "build", "isDefault": true },

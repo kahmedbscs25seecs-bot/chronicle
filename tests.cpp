@@ -1,8 +1,8 @@
-// Tests for Chronicle. Build and run:
-//   g++ -std=c++17 tests.cpp -o tests && ./tests
-// It reuses everything in chronicle.cpp except the menu (main).
-#define CHRONICLE_NO_MAIN
-#include "chronicle.cpp"
+//tests for chronicle
+//build: g++ -std=c++17 tests.cpp -o tests
+#include <iostream>
+#include "notebook.h"
+#include "diff.h"
 
 int passed = 0, failed = 0;
 void check(bool ok, const string& what) {
@@ -31,7 +31,7 @@ void testStackQueue() {
 
 void testHashTable() {
     cout << "Hash table\n";
-    HashTable<int> t(2);                               // tiny, forces rehashing
+    HashTable<int> t(2);   //tiny so it has to rehash
     for (int i = 0; i < 1000; i++) t.put("k" + to_string(i), i);
     check(t.size() == 1000, "1000 inserts kept");
     check(*t.get("k777") == 777, "lookup after many rehashes");

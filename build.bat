@@ -1,6 +1,6 @@
 @echo off
 REM One-click build using g++ (MinGW-w64). See README.md.
-g++ -std=c++17 chronicle.cpp -o chronicle.exe && g++ -std=c++17 tests.cpp -o tests.exe
+g++ -std=c++17 main.cpp -o chronicle.exe && g++ -std=c++17 tests.cpp -o tests.exe
 
 if %errorlevel%==0 (
     echo.
