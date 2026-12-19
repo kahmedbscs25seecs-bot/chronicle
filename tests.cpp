@@ -1,0 +1,147 @@
+// Tests for Chronicle. Build and run:
+//   g++ -std=c++17 tests.cpp -o tests && ./tests
+// It reuses everything in chronicle.cpp except the menu (main).
+#define CHRONICLE_NO_MAIN
+#include "chronicle.cpp"
+
+int passed = 0, failed = 0;
+void check(bool ok, const string& what) {
+    if (ok) passed++;
+    else { failed++; cout << "  FAIL: " << what << "\n"; }
+}
+
+void testHash() {
+    cout << "Hash function\n";
+    check(fnv1a("abc") == fnv1a("abc"), "same input gives same hash");
+    check(fnv1a("abc") != fnv1a("abd"), "different input gives different hash");
+    check(fnv1a("").size() == 8, "boundary: empty string still gives 8 chars");
+}
+
+void testStackQueue() {
+    cout << "Stack and queue\n";
+    Stack<int> s;
+    check(s.empty(), "boundary: new stack is empty");
+    for (int i = 1; i <= 3; i++) s.push(i);
+    check(s.pop() == 3 && s.pop() == 2 && s.size() == 1, "stack is last-in first-out");
+    Queue<int> q;
+    check(q.empty(), "boundary: new queue is empty");
+    for (int i = 1; i <= 3; i++) q.enqueue(i);
+    check(q.dequeue() == 1 && q.dequeue() == 2, "queue is first-in first-out");
+}
+
+void testHashTable() {
+    cout << "Hash table\n";
+    HashTable<int> t(2);                               // tiny, forces rehashing
+    for (int i = 0; i < 1000; i++) t.put("k" + to_string(i), i);
+    check(t.size() == 1000, "1000 inserts kept");
+    check(*t.get("k777") == 777, "lookup after many rehashes");
+    t.put("k5", 50);
+    check(*t.get("k5") == 50 && t.size() == 1000, "put on existing key updates it");
+    check(t.remove("k5") && !t.contains("k5"), "remove works");
+    check(!t.remove("k5"), "invalid: removing a missing key returns false");
+    check(t.get("nope") == nullptr, "invalid: missing key returns nullptr");
+}
+
+void testTree() {
+    cout << "Binary search tree\n";
+    NoteTree t;
+    check(t.size() == 0 && t.find("x") == nullptr, "boundary: empty tree");
+    for (string n : {"m", "c", "t", "a", "e", "s", "z"}) t.put(n, n + "!");
+    string order;
+    t.forEach([&](const string& n, const string&) { order += n; });
+    check(order == "acemstz", "in-order traversal is alphabetical");
+    t.put("e", "new");
+    check(*t.find("e") == "new" && t.size() == 7, "update keeps size");
+    check(t.remove("a"), "delete leaf");
+    check(t.remove("t"), "delete node with two children");
+    check(t.remove("m"), "delete root");
+    order = "";
+    t.forEach([&](const string& n, const string&) { order += n; });
+    check(order == "cesz" && t.size() == 4, "tree still sorted after deletes");
+    check(!t.remove("m"), "invalid: delete missing note");
+    NoteTree copy = t;
+    copy.put("c", "changed");
+    check(*t.find("c") == "c!", "copies are independent (deep copy)");
+}
+
+void testDiff() {
+    cout << "LCS diff\n";
+    check(diffLines("a\nb\nc", "a\nc\nd") == "  a\n- b\n  c\n+ d\n", "added and removed lines");
+    check(diffLines("", "x") == "+ x\n", "boundary: from empty text");
+    check(diffLines("x\ny", "x\nz") == "  x\n- y\n+ z\n", "changed line shows - then +");
+    check(diffLines("same", "same") == "  same\n", "no changes");
+}
+
+void testNotebook() {
+    cout << "Notebook: notes, undo/redo, commits\n";
+    Notebook nb;
+    check(!nb.saveNote("", "x"), "invalid: empty note name rejected");
+    check(!nb.deleteNote("ghost"), "invalid: delete missing note");
+    check(nb.commit("empty") == "", "boundary: nothing to commit at start");
+    nb.saveNote("todo", "milk");
+    nb.saveNote("todo", "milk\neggs");
+    check(nb.undo() && *nb.findNote("todo") == "milk", "undo an edit");
+    check(nb.undo() && !nb.findNote("todo"), "undo a create");
+    check(!nb.undo(), "boundary: nothing left to undo");
+    check(nb.redo() && nb.redo() && *nb.findNote("todo") == "milk\neggs", "redo twice");
+    check(!nb.redo(), "boundary: nothing left to redo");
+
+    string c1 = nb.commit("first");
+    check(c1.size() == 8 && nb.head() == c1, "commit moves head");
+    check(nb.commit("again") == "", "no duplicate commit without changes");
+    nb.deleteNote("todo");
+    nb.saveNote("idea", "fly");
+    string c2 = nb.commit("second");
+    check(nb.getCommit(c2)->parent1 == c1, "commit points to its parent");
+    check(nb.restore(c1) && *nb.findNote("todo") == "milk\neggs", "restore old version");
+    check(!nb.restore("00000000"), "invalid: restore unknown commit");
+    nb.restore(c2);
+    int count = 0;
+    nb.history([&](const Commit&) { count++; });
+    check(count == 2, "history walks back through 2 commits");
+}
+
+void testBranches() {
+    cout << "Notebook: branches and merge\n";
+    Notebook nb;
+    check(nb.createBranch("idea") == 3, "invalid: branch before any commit");
+    nb.saveNote("plan", "v1");
+    nb.commit("start");
+    check(nb.createBranch("my idea") == 1, "invalid: branch name with space");
+    check(nb.createBranch("idea") == 0, "create branch");
+    check(nb.createBranch("idea") == 2, "invalid: duplicate branch");
+    check(nb.switchBranch("nope") == 1, "invalid: switch to missing branch");
+    nb.saveNote("x", "y");
+    check(nb.switchBranch("idea") == 2, "can't switch with uncommitted changes");
+    nb.undo();
+    check(nb.switchBranch("idea") == 0, "switch branch");
+    nb.saveNote("plan", "v2");
+    nb.saveNote("extra", "e");
+    nb.commit("on idea");
+    nb.switchBranch("main");
+    check(*nb.findNote("plan") == "v1" && !nb.findNote("extra"), "branches keep separate notes");
+    nb.saveNote("mainonly", "m");
+    nb.commit("on main");
+    string id;
+    check(nb.merge("main", id) == -1, "invalid: merge a branch into itself");
+    check(nb.merge("idea", id) == 1, "merge reports 1 conflict");
+    check(*nb.findNote("plan") == "v2" && nb.findNote("extra") && nb.findNote("mainonly"),
+          "merge combines notes");
+    Commit* m = nb.getCommit(id);
+    check(!m->parent1.empty() && !m->parent2.empty(), "merge commit has 2 parents (DAG)");
+    int count = 0;
+    nb.history([&](const Commit&) { count++; });
+    check(count == 4, "BFS visits shared ancestor only once");
+}
+
+int main() {
+    testHash();
+    testStackQueue();
+    testHashTable();
+    testTree();
+    testDiff();
+    testNotebook();
+    testBranches();
+    cout << "\n" << passed << " passed, " << failed << " failed\n";
+    return failed == 0 ? 0 : 1;
+}
