@@ -25,7 +25,7 @@ The code is split into five parts so each team member can explain their own.
 | Hash table | Commits by id, branches by name | We look up commits by id all the time, and this is O(1) on average |
 | Binary search tree | Notes | Searching by name is fast, and an in-order walk lists the notes A to Z |
 | Stack | Undo and redo | The last edit you made is the first one you want back |
-| Queue | Walking the history | BFS visits commits newest first |
+| Queue | Walking the history | BFS finds every commit reachable from a branch, each one once |
 | DAG | Version history | A branch gives a commit two children. A merge gives a commit two parents. A linked list can't hold either |
 | LCS table | Diff | The longest common run of lines tells us which lines were added or removed |
 | FNV-1a | Commit ids | Short and the same every time for the same input |
@@ -41,8 +41,8 @@ n is the number of notes, C the number of commits, L and M the lines in two vers
 | Undo, redo | Stack | O(1) |
 | Find a commit or branch | Hash table | O(1) average |
 | Commit, restore, switch branch | Copy the BST | O(n) |
-| Merge | Insert their notes into a copy of ours | O(n log n) |
-| History | BFS over the DAG | O(C) |
+| Merge | Find the shared ancestor with BFS, then compare each note three ways | O(C + n log n) |
+| History | BFS over the DAG, then insertion sort newest first | O(C) walk, O(C²) sort in the worst case |
 | Diff one note | LCS table | O(L × M) time and memory |
 | Rehash | Hash table | O(size), but O(1) amortised per insert |
 
@@ -68,20 +68,26 @@ On Windows you can run `build.bat`, or open the folder in Visual Studio or VS Co
   OTHER     15 Export graph.html   0 Exit
 ```
 
-The program checks every input. Letters in the menu, empty names, unknown notes, commits or branches, branch names with spaces, committing with no changes and switching branch with unsaved work all get a `[!]` message instead of a crash.
+The program checks its input. Letters in the menu, empty names, unknown notes, commits or branches, branch names with spaces and committing with no changes all get a `[!]` message instead of a crash. Switching branch, restoring a commit and merging all refuse to run while you have edits that would be lost. Closing the input (Ctrl+Z on Windows, Ctrl+D elsewhere) exits cleanly.
+
+History prints newest first, ordered by when each commit was made.
+
+A merge compares each note with the commit both branches started from. A note changed on one side only takes that change, deletes included. A note changed on both sides is a clash: the merged branch's text wins and the program tells you how many clashed.
+
+Notes live in memory only. Nothing is saved when you exit.
 
 Option 15 writes `graph.html`, which shows every commit on every branch with merges marked. Open it in a browser.
 
 ## Tests
 
-`tests.cpp` has 53 checks. They cover normal use, boundary cases (empty structures, nothing to undo, 1,000 inserts that force rehashing) and invalid input.
+`tests.cpp` has 67 checks. They cover normal use, boundary cases (empty structures, nothing to undo, 1,000 inserts that force rehashing) and invalid input.
 
 ```
 g++ -std=c++17 tests.cpp -o tests
 ./tests
 ```
 
-The last line should read `53 passed, 0 failed`.
+The last line should read `67 passed, 0 failed`.
 
 ## Demo
 

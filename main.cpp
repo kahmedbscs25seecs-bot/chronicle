@@ -2,7 +2,6 @@
 #include <iostream>
 #include <fstream>
 #include "notebook.h"
-#include "diff.h"
 using namespace std;
 
 string escapeHtml(const string& s) {
@@ -80,6 +79,10 @@ int main() {
              << "  OTHER     15 Export graph.html   0 Exit\n";
 
         int choice = askNumber("Choose: ");
+        if (!cin) {                         //input closed (Ctrl+Z / Ctrl+D)
+            cout << "\n  Input closed. Goodbye.\n";
+            break;
+        }
         if (choice == 0) {
             cout << "  Goodbye. Your brain is safely versioned.\n";
             break;
@@ -139,21 +142,20 @@ int main() {
             nb.history(printCommit);
             break;
         case 9: {
-            string id = ask("Commit ID to restore: ");
-            if (nb.restore(id)) cout << "  Notes restored. Commit to keep them.\n";
-            else cout << "  [!] No commit with that ID.\n";
+            const char* msg[] = {"  Notes restored. Commit to keep them.\n", "  [!] No commit with that ID.\n",
+                                 "  [!] You have unsaved edits. Commit or undo them first.\n"};
+            cout << msg[nb.restore(ask("Commit ID to restore: "))];
             break;
         }
         case 10: {
             string name = ask("Note name: ");
-            Commit* older = nb.getCommit(ask("Older commit ID: "));
-            Commit* newer = nb.getCommit(ask("Newer commit ID (blank = current notes): "));
-            if (!older) { cout << "  [!] No commit with that ID.\n"; break; }
-
-            const string* oldText = older->notes.find(name);
-            const string* newText = newer ? newer->notes.find(name) : nb.findNote(name);
-            if (!oldText && !newText) { cout << "  [!] That note is in neither version.\n"; break; }
-            cout << diffLines(oldText ? *oldText : "", newText ? *newText : "");
+            string older = ask("Older commit ID: ");
+            string newer = ask("Newer commit ID (blank = current notes): ");
+            string out;
+            const char* msg[] = {"", "  [!] No commit with the older ID.\n", "  [!] No commit with the newer ID.\n",
+                                 "  [!] That note is in neither version.\n"};
+            int r = nb.diff(name, older, newer, out);
+            cout << (r == 0 ? out : msg[r]);
             break;
         }
         case 11: {
@@ -171,8 +173,8 @@ int main() {
         case 13: {
             string id;
             int clashes = nb.merge(ask("Merge which branch into this one? "), id);
-            if (clashes < 0) cout << "  [!] Cannot merge. Check the name, commit first, or there is nothing new.\n";
-            else cout << "  Merged as " << id << " (" << clashes << " clashing note(s), theirs kept).\n";
+            if (clashes < 0) cout << "  [!] Cannot merge. Check the name, commit first, or it is already merged.\n";
+            else cout << "  Merged as " << id << " (" << clashes << " note(s) changed on both sides, theirs kept).\n";
             break;
         }
         case 14:

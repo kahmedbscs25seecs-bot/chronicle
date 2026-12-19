@@ -93,9 +93,9 @@ void testNotebook() {
     nb.saveNote("idea", "fly");
     string c2 = nb.commit("second");
     check(nb.getCommit(c2)->parent1 == c1, "commit points to its parent");
-    check(nb.restore(c1) && *nb.findNote("todo") == "milk\neggs", "restore old version");
-    check(!nb.restore("00000000"), "invalid: restore unknown commit");
-    nb.restore(c2);
+    check(nb.restore(c1) == 0 && *nb.findNote("todo") == "milk\neggs", "restore old version");
+    check(nb.restore("00000000") == 1, "invalid: restore unknown commit");
+    check(nb.restore(c2) == 0, "restore again right after a restore");
     int count = 0;
     nb.history([&](const Commit&) { count++; });
     check(count == 2, "history walks back through 2 commits");
@@ -124,7 +124,7 @@ void testBranches() {
     nb.commit("on main");
     string id;
     check(nb.merge("main", id) == -1, "invalid: merge a branch into itself");
-    check(nb.merge("idea", id) == 1, "merge reports 1 conflict");
+    check(nb.merge("idea", id) == 0, "no clash when only one side changed a note");
     check(*nb.findNote("plan") == "v2" && nb.findNote("extra") && nb.findNote("mainonly"),
           "merge combines notes");
     Commit* m = nb.getCommit(id);
@@ -132,6 +132,86 @@ void testBranches() {
     int count = 0;
     nb.history([&](const Commit&) { count++; });
     check(count == 4, "BFS visits shared ancestor only once");
+}
+
+void testFixes() {
+    cout << "Fixes from review\n";
+    {
+        //only main changed the note, so the merge must keep main's text
+        Notebook nb;
+        nb.saveNote("n", "v1");
+        nb.saveNote("gone", "x");
+        nb.commit("start");
+        nb.createBranch("idea");
+        nb.switchBranch("idea");
+        nb.saveNote("other", "o");
+        nb.commit("idea work");
+        nb.switchBranch("main");
+        nb.saveNote("n", "v2");
+        nb.deleteNote("gone");
+        nb.commit("main work");
+        string id;
+        check(nb.merge("idea", id) == 0, "merge with no clash");
+        check(*nb.findNote("n") == "v2", "merge keeps our newer text");
+        check(!nb.findNote("gone"), "merge keeps our delete");
+        check(nb.findNote("other") != nullptr, "merge brings in their new note");
+        check(nb.merge("idea", id) == -1, "invalid: merging the same branch twice");
+    }
+    {
+        //both sides changed the same note
+        Notebook nb;
+        nb.saveNote("n", "v1");
+        nb.commit("start");
+        nb.createBranch("idea");
+        nb.switchBranch("idea");
+        nb.saveNote("n", "theirs");
+        nb.commit("t");
+        nb.switchBranch("main");
+        nb.saveNote("n", "ours");
+        nb.commit("o");
+        string id;
+        check(nb.merge("idea", id) == 1 && *nb.findNote("n") == "theirs", "real clash counted, theirs wins");
+    }
+    {
+        //uneven branches: history must still be newest first
+        Notebook nb;
+        nb.saveNote("a", "1");
+        nb.commit("A");
+        nb.createBranch("idea");
+        nb.switchBranch("idea");
+        for (int i = 0; i < 3; i++) {
+            nb.saveNote("i", to_string(i));
+            nb.commit("idea");
+        }
+        nb.switchBranch("main");
+        nb.saveNote("m", "1");
+        nb.commit("E");
+        string id;
+        nb.merge("idea", id);
+        int last = 1000, count = 0;
+        bool ordered = true;
+        nb.history([&](const Commit& c) {
+            if (c.seq > last) ordered = false;
+            last = c.seq;
+            count++;
+        });
+        check(ordered && count == 6, "history is newest first");
+    }
+    {
+        Notebook nb;
+        nb.saveNote("a", "1");
+        string c1 = nb.commit("A");
+        nb.saveNote("a", "unsaved");
+        check(nb.restore(c1) == 2 && *nb.findNote("a") == "unsaved", "restore refuses to wipe unsaved edits");
+        check(nb.undo() && nb.restore(c1) == 0, "restore works after undo");
+
+        string out;
+        check(nb.diff("a", c1, "typo", out) == 2, "invalid: diff with an unknown newer id");
+        check(nb.diff("a", "typo", "", out) == 1, "invalid: diff with an unknown older id");
+        check(nb.diff("zzz", c1, "", out) == 3, "invalid: diff a note in neither version");
+        nb.saveNote("a", "2");
+        check(nb.diff("a", c1, "", out) == 0 && out == "- 1\n+ 2\n", "diff against current notes");
+    }
 }
 
 int main() {
@@ -142,6 +222,7 @@ int main() {
     testDiff();
     testNotebook();
     testBranches();
+    testFixes();
     cout << "\n" << passed << " passed, " << failed << " failed\n";
     return failed == 0 ? 0 : 1;
 }
