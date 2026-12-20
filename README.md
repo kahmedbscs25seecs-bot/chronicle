@@ -15,6 +15,7 @@ The code is split into five parts so each team member can explain their own.
 | 3 | `stackqueue.h` | Stack and queue as linked lists. The stack drives undo/redo, the queue drives BFS |
 | 4 | `notebook.h` | Commits, branches, merge and history (the commit DAG) |
 | 5 | `diff.h`, `main.cpp` | LCS line diff, the HTML graph export and the menu |
+| 6 | `gui.cpp` | A simple Windows window for the same notebook (optional extra) |
 
 `tests.cpp` checks all five parts.
 
@@ -78,6 +79,24 @@ A merge compares each note with the commit both branches started from. A note ch
 Your work is saved to `chronicle.dat` when you exit and loaded again when you start. That includes every commit, every branch and any edits you haven't committed yet. Undo history is not saved. If the file is damaged, Chronicle renames it to `chronicle.dat.bad` and starts empty, so nothing gets overwritten.
 
 Option 15 writes `graph.html`, which shows every commit on every branch with merges marked. Open it in a browser.
+
+## The window version (Windows only)
+
+`gui.cpp` puts the same notebook in a plain Windows window. It uses only the Win32 API that comes with MinGW, so there is nothing extra to install, and it calls the same `Notebook` functions as the menu. No data structure code is repeated.
+
+```
+g++ -std=c++17 gui.cpp -o chronicle-gui.exe -mwindows -static
+chronicle-gui
+```
+
+`build.bat` builds it too.
+
+- Left: search box and the list of notes. Click a note to open it.
+- Middle: the note's name and text, with New, Save, Delete, Undo and Redo.
+- Top: pick a branch to switch to it, make a new branch, or merge another branch into this one.
+- Right: commit with a message, and the history of this branch. Pick a commit to restore it, or to diff the open note against it.
+
+It reads and writes the same `chronicle.dat` as the console app and saves after every change. Don't run both at once, or the one that closes last overwrites the other's work.
 
 ## Tests
 
