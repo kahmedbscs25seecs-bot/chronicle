@@ -1,7 +1,8 @@
 //part 5b: graph export and the menu
 #include <iostream>
 #include <fstream>
-#include "notebook.h"
+#include <cstdio>
+#include "storage.h"
 using namespace std;
 
 string escapeHtml(const string& s) {
@@ -63,11 +64,23 @@ void printCommit(const Commit& c) {
     cout << "\n";
 }
 
+const string SAVE_FILE = "chronicle.dat";
+
 int main() {
-    Notebook nb;
+    Notebook* book = new Notebook;
+    int status = loadNotebook(*book, SAVE_FILE);
+    if (status == 2) {
+        //keep the damaged file aside and start fresh
+        delete book;
+        book = new Notebook;
+        rename(SAVE_FILE.c_str(), (SAVE_FILE + ".bad").c_str());
+    }
+    Notebook& nb = *book;
     cout << "\n  =====================================\n"
             "    CHRONICLE  -  Git for your brain\n"
             "  =====================================\n";
+    if (status == 0) cout << "  Loaded your notes from " << SAVE_FILE << ".\n";
+    if (status == 2) cout << "  [!] " << SAVE_FILE << " was damaged. It was renamed to " << SAVE_FILE << ".bad and you start empty.\n";
 
     while (true) {
         cout << "\n[branch: " << nb.currentBranch() << "]"
@@ -84,7 +97,7 @@ int main() {
             break;
         }
         if (choice == 0) {
-            cout << "  Goodbye. Your brain is safely versioned.\n";
+            cout << "  Goodbye.\n";
             break;
         }
 
@@ -191,5 +204,9 @@ int main() {
             cout << "  [!] Please type a number from the menu.\n";
         }
     }
+
+    if (saveNotebook(nb, SAVE_FILE)) cout << "  Saved to " << SAVE_FILE << ".\n";
+    else cout << "  [!] Could not write " << SAVE_FILE << ".\n";
+    delete book;
     return 0;
 }

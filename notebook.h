@@ -25,7 +25,14 @@ struct Edit {
     string after;
 };
 
+class Notebook;
+bool saveNotebook(Notebook& nb, const string& path);
+int loadNotebook(Notebook& nb, const string& path);
+
 class Notebook {
+    friend bool saveNotebook(Notebook& nb, const string& path);
+    friend int loadNotebook(Notebook& nb, const string& path);
+
     HashTable<Commit> commits;     //id -> commit
     HashTable<string> branches;    //branch name -> newest commit id
     string branch = "main";

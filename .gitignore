@@ -2,3 +2,5 @@
 *.o
 graph.html
 build/
+chronicle.dat
+chronicle.dat.bad

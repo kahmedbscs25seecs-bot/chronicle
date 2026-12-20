@@ -11,7 +11,7 @@ The code is split into five parts so each team member can explain their own.
 | Part | File | What's in it |
 |------|------|--------------|
 | 1 | `hashtable.h` | FNV-1a hash and the hash table (separate chaining, rehash at 75%) |
-| 2 | `notetree.h` | Binary search tree that holds the notes, sorted by name |
+| 2 | `notetree.h`, `storage.h` | Binary search tree that holds the notes, sorted by name, and saving everything to a file |
 | 3 | `stackqueue.h` | Stack and queue as linked lists. The stack drives undo/redo, the queue drives BFS |
 | 4 | `notebook.h` | Commits, branches, merge and history (the commit DAG) |
 | 5 | `diff.h`, `main.cpp` | LCS line diff, the HTML graph export and the menu |
@@ -45,6 +45,7 @@ n is the number of notes, C the number of commits, L and M the lines in two vers
 | History | BFS over the DAG, then insertion sort newest first | O(C) walk, O(C²) sort in the worst case |
 | Diff one note | LCS table | O(L × M) time and memory |
 | Rehash | Hash table | O(size), but O(1) amortised per insert |
+| Save or load | Write or read every commit's notes | O(C × n) |
 
 ## Build and run
 
@@ -74,20 +75,20 @@ History prints newest first, ordered by when each commit was made.
 
 A merge compares each note with the commit both branches started from. A note changed on one side only takes that change, deletes included. A note changed on both sides is a clash: the merged branch's text wins and the program tells you how many clashed.
 
-Notes live in memory only. Nothing is saved when you exit.
+Your work is saved to `chronicle.dat` when you exit and loaded again when you start. That includes every commit, every branch and any edits you haven't committed yet. Undo history is not saved. If the file is damaged, Chronicle renames it to `chronicle.dat.bad` and starts empty, so nothing gets overwritten.
 
 Option 15 writes `graph.html`, which shows every commit on every branch with merges marked. Open it in a browser.
 
 ## Tests
 
-`tests.cpp` has 67 checks. They cover normal use, boundary cases (empty structures, nothing to undo, 1,000 inserts that force rehashing) and invalid input.
+`tests.cpp` has 80 checks. They cover normal use, boundary cases (empty structures, nothing to undo, 1,000 inserts that force rehashing) and invalid input.
 
 ```
 g++ -std=c++17 tests.cpp -o tests
 ./tests
 ```
 
-The last line should read `67 passed, 0 failed`.
+The last line should read `80 passed, 0 failed`.
 
 ## Demo
 

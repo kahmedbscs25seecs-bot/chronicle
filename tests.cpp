@@ -1,7 +1,9 @@
 //tests for chronicle
 //build: g++ -std=c++17 tests.cpp -o tests
 #include <iostream>
-#include "notebook.h"
+#include <cstdio>
+#include <fstream>
+#include "storage.h"
 #include "diff.h"
 
 int passed = 0, failed = 0;
@@ -214,6 +216,51 @@ void testFixes() {
     }
 }
 
+void testSaving() {
+    cout << "Saving and loading\n";
+    const string path = "test_save.dat";
+    string c1, c2;
+    {
+        Notebook nb;
+        nb.saveNote("plan", "line: one\nline 2");   //colon and newline inside
+        c1 = nb.commit("first");
+        nb.createBranch("idea");
+        nb.switchBranch("idea");
+        nb.saveNote("plan", "v2");
+        c2 = nb.commit("second");
+        nb.saveNote("wip", "not committed");
+        check(saveNotebook(nb, path), "save writes the file");
+    }
+    {
+        Notebook nb;
+        check(loadNotebook(nb, path) == 0, "load reads it back");
+        check(nb.currentBranch() == "idea" && nb.head() == c2, "branch and head restored");
+        check(*nb.getCommit(c1)->notes.find("plan") == "line: one\nline 2", "multi-line note survives");
+        check(nb.getCommit(c2)->parent1 == c1, "parent links survive");
+        check(nb.findNote("wip") && nb.hasUncommittedChanges(), "uncommitted edits survive");
+        string c3 = nb.commit("third");
+        check(nb.getCommit(c3)->seq == 3, "commit numbers carry on after loading");
+        nb.switchBranch("main");
+        check(*nb.findNote("plan") == "line: one\nline 2", "other branch still works");
+    }
+    {
+        Notebook empty, loaded;
+        check(saveNotebook(empty, path) && loadNotebook(loaded, path) == 0, "boundary: empty notebook round trip");
+        check(loaded.head().empty() && loaded.notes().size() == 0, "boundary: empty notebook stays empty");
+    }
+    {
+        Notebook nb;
+        check(loadNotebook(nb, "no_such_file.dat") == 1, "invalid: missing file");
+        ofstream(path) << "chronicle 1\n4:main\n1\n1\n4:main\n";   //cut short
+        Notebook nb2;
+        check(loadNotebook(nb2, path) == 2, "invalid: truncated file");
+        ofstream(path) << "chronicle 1\n4:main\n0\n1\n4:main\n8:deadbeef\n0\n0\n";   //branch points nowhere
+        Notebook nb3;
+        check(loadNotebook(nb3, path) == 2, "invalid: branch pointing at a missing commit");
+    }
+    remove(path.c_str());
+}
+
 int main() {
     testHash();
     testStackQueue();
@@ -223,6 +270,7 @@ int main() {
     testNotebook();
     testBranches();
     testFixes();
+    testSaving();
     cout << "\n" << passed << " passed, " << failed << " failed\n";
     return failed == 0 ? 0 : 1;
 }
