@@ -14,8 +14,8 @@ The code is split into five parts so each team member can explain their own.
 | 2 | `notetree.h`, `storage.h` | Binary search tree that holds the notes, sorted by name, and saving everything to a file |
 | 3 | `stackqueue.h` | Stack and queue as linked lists. The stack drives undo/redo, the queue drives BFS |
 | 4 | `notebook.h` | Commits, branches, merge and history (the commit DAG) |
-| 5 | `diff.h`, `main.cpp` | LCS line diff, the HTML graph export and the menu |
-| 6 | `gui.cpp` | A simple Windows window for the same notebook (optional extra) |
+| 5 | `diff.h`, `main.cpp` | LCS line diff and the menu |
+| 6 | `gui.cpp`, `graph.h` | The Windows note app, and the HTML graph export shared by both programs |
 
 `tests.cpp` checks all five parts.
 
@@ -80,23 +80,24 @@ Your work is saved to `chronicle.dat` when you exit and loaded again when you st
 
 Option 15 writes `graph.html`, which shows every commit on every branch with merges marked. Open it in a browser.
 
-## The window version (Windows only)
+## The note app window (Windows only)
 
-`gui.cpp` puts the same notebook in a plain Windows window. It uses only the Win32 API that comes with MinGW, so there is nothing extra to install, and it calls the same `Notebook` functions as the menu. No data structure code is repeated.
+`gui.cpp` turns the same notebook into a notes app with a warm yellow theme. It uses only the Win32 API that comes with MinGW, so there is nothing extra to install, and it calls the same `Notebook` functions as the menu. No data structure code is repeated.
 
 ```
-g++ -std=c++17 gui.cpp -o chronicle-gui.exe -mwindows -static
+g++ -std=c++17 gui.cpp -o chronicle-gui.exe -mwindows -static -lcomctl32
 chronicle-gui
 ```
 
 `build.bat` builds it too.
 
-- Left: search box and the list of notes. Click a note to open it.
-- Middle: the note's name and text, with New, Save, Delete, Undo and Redo.
-- Top: pick a branch to switch to it, make a new branch, or merge another branch into this one.
-- Right: commit with a message, and the history of this branch. Pick a commit to restore it, or to diff the open note against it.
+**Left sidebar.** A New note button, a search box (it matches titles and text), and a tree of notes. Pinned notes sit in their own group at the top. Each note opens up to show its versions, one per commit that changed it. Click a version to compare it with the current text.
 
-It reads and writes the same `chronicle.dat` as the console app and saves after every change. Don't run both at once, or the one that closes last overwrites the other's work.
+**Middle.** The toolbar has New, Save, Rename, Delete, Pin, Undo, Redo and Export (writes the note to a `.txt` file next to the program). Below it are the title and the text. The status bar shows the word and character count and whether the note is saved. Ctrl+S saves, Ctrl+N starts a new note, Ctrl+F jumps to search.
+
+**Right panel.** Switch branch, make a new branch, merge another branch into this one, commit with a message, the branch history with Restore, and Graph (opens `graph.html` in your browser). At the bottom, Compare picks any two versions of the open note and shows the LCS diff with added lines in green and removed lines in red.
+
+Opening another note, committing, switching branch and merging save the open note first. Changing the title and saving renames the note. Pins are kept in `chronicle.pins`. The window reads and writes the same `chronicle.dat` as the console app and saves after every change. Don't run both at once, or the one that closes last overwrites the other's work.
 
 ## Tests
 

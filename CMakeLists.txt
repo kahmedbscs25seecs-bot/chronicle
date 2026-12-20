@@ -12,4 +12,5 @@ add_executable(tests tests.cpp)
 # the window version only builds on Windows
 if(WIN32)
     add_executable(chronicle-gui WIN32 gui.cpp)
+    target_link_libraries(chronicle-gui comctl32)
 endif()
