@@ -13,6 +13,7 @@ static bool readText(istream& in, string& text) {
     size_t length;
     char colon;
     if (!(in >> length) || !in.get(colon) || colon != ':') return false;
+    if (length > 100000000) return false;   //a damaged length could ask for gigabytes
     text.assign(length, ' ');
     if (length > 0 && !in.read(&text[0], length)) return false;
     return in.get() == '\n';

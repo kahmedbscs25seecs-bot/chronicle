@@ -69,6 +69,7 @@ class Notebook {
         c.notes = notes;
         c.seq = ++counter;
         c.id = fnv1a(p1 + p2 + c.message + c.time + to_string(c.seq) + notes.serialize());
+        while (commits.contains(c.id)) c.id = fnv1a(c.id + "x");   //rare clash, hash again
 
         commits.put(c.id, c);
         branches.put(branch, c.id);
