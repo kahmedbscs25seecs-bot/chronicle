@@ -72,6 +72,13 @@ void testDiff() {
     check(diffLines("", "x") == "+ x\n", "boundary: from empty text");
     check(diffLines("x\ny", "x\nz") == "  x\n- y\n+ z\n", "changed line shows - then +");
     check(diffLines("same", "same") == "  same\n", "no changes");
+    check(diffLines("buy milk", "buy milks") == "~ buy milk[+s]\n", "one added character");
+    check(diffLines("buy milk", "buy mlk") == "~ buy m[-i]lk\n", "one removed character");
+    check(diffLines("cat\nhello world", "cat\nhello there world") == "  cat\n~ hello [+there ]world\n", "added word inside a line");
+    check(diffLines("apples", "zebra") == "- apples\n+ zebra\n", "boundary: lines with little in common stay whole");
+    string marked;
+    check(diffChars("milk", "silk", marked) && marked == "[-m][+s]ilk", "character diff marks a swap");
+    check(!diffChars("", "abc", marked), "boundary: empty line gives no character diff");
 }
 
 void testNotebook() {

@@ -14,7 +14,7 @@ The code is split into five parts so each team member can explain their own.
 | 2 | `notetree.h`, `storage.h` | Binary search tree that holds the notes, sorted by name, and saving everything to a file |
 | 3 | `stackqueue.h` | Stack and queue as linked lists. The stack drives undo/redo, the queue drives BFS |
 | 4 | `notebook.h` | Commits, branches, merge and history (the commit DAG) |
-| 5 | `diff.h`, `main.cpp` | LCS line diff, the HTML graph export and the menu |
+| 5 | `diff.h`, `main.cpp` | LCS line and character diff, the HTML graph export and the menu |
 
 `tests.cpp` checks all five parts.
 
@@ -27,7 +27,7 @@ The code is split into five parts so each team member can explain their own.
 | Stack | Undo and redo | The last edit you made is the first one you want back |
 | Queue | Walking the history | BFS finds every commit reachable from a branch, each one once |
 | DAG | Version history | A branch gives a commit two children. A merge gives a commit two parents. A linked list can't hold either |
-| LCS table | Diff | The longest common run of lines tells us which lines were added or removed |
+| LCS table | Diff | The longest common run of lines tells us which lines were added or removed. The same table on the characters of a changed line shows exactly which letters changed |
 | FNV-1a | Commit ids | Short and the same every time for the same input |
 
 ## Time complexity
@@ -44,6 +44,7 @@ n is the number of notes, C the number of commits, L and M the lines in two vers
 | Merge | Find the shared ancestor with BFS, then compare each note three ways | O(C + n log n) |
 | History | BFS over the DAG, then insertion sort newest first | O(C) walk, O(C²) sort in the worst case |
 | Diff one note | LCS table | O(L × M) time and memory |
+| Character diff of one changed line | LCS table | O(a × b) for line lengths a and b, skipped above 4 million cells |
 | Rehash | Hash table | O(size), but O(1) amortised per insert |
 | Save or load | Write or read every commit's notes | O(C × n) |
 
@@ -71,6 +72,8 @@ On Windows you can run `build.bat`, or open the folder in Visual Studio or VS Co
 
 The program checks its input. Letters in the menu, empty names, unknown notes, commits or branches, branch names with spaces and committing with no changes all get a `[!]` message instead of a crash. Switching branch, restoring a commit and merging all refuse to run while you have edits that would be lost. Closing the input (Ctrl+Z on Windows, Ctrl+D elsewhere) exits cleanly.
 
+Diff marks lines with `-` (removed), `+` (added) or `~` (changed). A `~` line shows the changed characters in brackets, so changing `buy milk` to `buy milks` prints `~ buy milk[+s]`. Two lines with less than half in common still show as a whole removed and a whole added line.
+
 History prints newest first, ordered by when each commit was made.
 
 A merge compares each note with the commit both branches started from. A note changed on one side only takes that change, deletes included. A note changed on both sides is a clash: the merged branch's text wins and the program tells you how many clashed.
@@ -81,14 +84,14 @@ Option 15 writes `graph.html`, which shows every commit on every branch with mer
 
 ## Tests
 
-`tests.cpp` has 80 checks. They cover normal use, boundary cases (empty structures, nothing to undo, 1,000 inserts that force rehashing) and invalid input.
+`tests.cpp` has 86 checks. They cover normal use, boundary cases (empty structures, nothing to undo, 1,000 inserts that force rehashing) and invalid input.
 
 ```
 g++ -std=c++17 tests.cpp -o tests
 ./tests
 ```
 
-The last line should read `80 passed, 0 failed`.
+The last line should read `86 passed, 0 failed`.
 
 ## Demo
 

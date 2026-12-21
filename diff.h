@@ -1,4 +1,4 @@
-//part 5a: line diff using LCS (dynamic programming)
+//part 5a: line and character diff using LCS (dynamic programming)
 #pragma once
 #include <string>
 #include <algorithm>
@@ -20,6 +20,51 @@ static string* splitLines(const string& text, int& n) {
     return lines;
 }
 
+//same LCS idea on the characters of one changed line
+//marks look like milk[+s] or mi[-l]k, returns false if the lines share too little
+bool diffChars(const string& a, const string& b, string& out) {
+    int n = a.size(), m = b.size();
+    if ((long long)n * m > 4000000) return false;   //table would be too big
+
+    int* dp = new int[(n + 1) * (m + 1)]();
+    auto at = [&](int i, int j) -> int& { return dp[i * (m + 1) + j]; };
+    for (int i = n - 1; i >= 0; i--)
+        for (int j = m - 1; j >= 0; j--)
+            at(i, j) = (a[i] == b[j]) ? at(i + 1, j + 1) + 1 : max(at(i + 1, j), at(i, j + 1));
+
+    //less than half in common reads better as a whole removed and added line
+    if (at(0, 0) * 2 < max(n, m)) {
+        delete[] dp;
+        return false;
+    }
+
+    out = "";
+    char mode = ' ';   //' ' same, '-' removed, '+' added
+    auto put = [&](char kind, char c) {
+        if (kind != mode) {
+            if (mode != ' ') out += ']';
+            if (kind != ' ') out += string("[") + kind;
+            mode = kind;
+        }
+        out += c;
+    };
+    int i = 0, j = 0;
+    while (i < n || j < m) {
+        if (i < n && j < m && a[i] == b[j]) {
+            put(' ', a[i]);
+            i++; j++;
+        } else if (i < n && (j == m || at(i + 1, j) >= at(i, j + 1))) {
+            put('-', a[i++]);
+        } else {
+            put('+', b[j++]);
+        }
+    }
+    if (mode != ' ') out += ']';
+
+    delete[] dp;
+    return true;
+}
+
 string diffLines(const string& oldText, const string& newText) {
     int n, m;
     string* a = splitLines(oldText, n);
@@ -33,11 +78,15 @@ string diffLines(const string& oldText, const string& newText) {
         for (int j = m - 1; j >= 0; j--)
             at(i, j) = (a[i] == b[j]) ? at(i + 1, j + 1) + 1 : max(at(i + 1, j), at(i, j + 1));
 
-    string out;
+    string out, marked;
     int i = 0, j = 0;
     while (i < n || j < m) {
         if (i < n && j < m && a[i] == b[j]) {
             out += "  " + a[i] + "\n";
+            i++; j++;
+        } else if (i < n && j < m && at(i + 1, j + 1) == at(i, j) && diffChars(a[i], b[j], marked)) {
+            //one line turned into another, show which characters changed
+            out += "~ " + marked + "\n";
             i++; j++;
         } else if (i < n && (j == m || at(i + 1, j) >= at(i, j + 1))) {
             out += "- " + a[i] + "\n";
