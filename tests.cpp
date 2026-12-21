@@ -264,8 +264,26 @@ void testSaving() {
         ofstream(path) << "chronicle 1\n4:main\n0\n1\n4:main\n8:deadbeef\n0\n0\n";   //branch points nowhere
         Notebook nb3;
         check(loadNotebook(nb3, path) == 2, "invalid: branch pointing at a missing commit");
+        ofstream(path) << "chronicle 1\n99999999999:main\n";   //length far too big
+        Notebook nb4;
+        check(loadNotebook(nb4, path) == 2, "invalid: huge length is refused, no crash");
+        ofstream(path) << "chronicle 1\n-5:main\n";
+        Notebook nb5;
+        check(loadNotebook(nb5, path) == 2, "invalid: negative length is refused, no crash");
     }
     remove(path.c_str());
+}
+
+void testBigDiff() {
+    cout << "Very long notes\n";
+    string a, b;
+    for (int i = 0; i < 6000; i++) {
+        a += "old " + to_string(i) + "\n";
+        b += "new " + to_string(i) + "\n";
+    }
+    string out = diffLines(a, b);
+    check(out.find("too long") != string::npos && out.find("- old 5999") != string::npos &&
+          out.find("+ new 5999") != string::npos, "boundary: huge diff falls back instead of crashing");
 }
 
 int main() {
@@ -278,6 +296,7 @@ int main() {
     testBranches();
     testFixes();
     testSaving();
+    testBigDiff();
     cout << "\n" << passed << " passed, " << failed << " failed\n";
     return failed == 0 ? 0 : 1;
 }

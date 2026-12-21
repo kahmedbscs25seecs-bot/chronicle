@@ -70,6 +70,16 @@ string diffLines(const string& oldText, const string& newText) {
     string* a = splitLines(oldText, n);
     string* b = splitLines(newText, m);
 
+    //too many lines for the table, so show old lines out and new lines in
+    if ((long long)(n + 1) * (m + 1) > 25000000) {
+        string out = "  (too long to compare line by line)\n";
+        for (int i = 0; i < n; i++) out += "- " + a[i] + "\n";
+        for (int j = 0; j < m; j++) out += "+ " + b[j] + "\n";
+        delete[] a;
+        delete[] b;
+        return out;
+    }
+
     //dp[i][j] = LCS length of a[i..] and b[j..]
     int* dp = new int[(n + 1) * (m + 1)]();
     auto at = [&](int i, int j) -> int& { return dp[i * (m + 1) + j]; };

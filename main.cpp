@@ -16,8 +16,9 @@ string escapeHtml(const string& s) {
     return out;
 }
 
-void exportGraph(Notebook& nb, const string& path) {
+bool exportGraph(Notebook& nb, const string& path) {
     ofstream out(path);
+    if (!out) return false;
     out << "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Chronicle graph</title>"
            "<style>body{font-family:sans-serif;background:#1e1e2e;color:#eee;padding:30px}"
            ".c{background:#2a2a3d;border-left:4px solid #7aa2f7;border-radius:8px;"
@@ -38,6 +39,7 @@ void exportGraph(Notebook& nb, const string& path) {
         out << " &middot; " << c.notes.size() << " note(s)</div></div>";
     });
     out << "</body></html>";
+    return bool(out);
 }
 
 //read a line and trim spaces at both ends
@@ -58,6 +60,16 @@ int askNumber(const string& prompt) {
     return stoi(s);
 }
 
+//a diff line that starts with -, + or ~ means something changed
+bool hasChanges(const string& diffText) {
+    bool lineStart = true;
+    for (char c : diffText) {
+        if (lineStart && (c == '-' || c == '+' || c == '~')) return true;
+        lineStart = (c == '\n');
+    }
+    return false;
+}
+
 void printCommit(const Commit& c) {
     cout << "  * " << c.id << "  [" << c.time << "]  " << c.message;
     if (!c.parent2.empty()) cout << "   (merge of " << c.parent1 << " + " << c.parent2 << ")";
@@ -73,6 +85,7 @@ int main() {
         //keep the damaged file aside and start fresh
         delete book;
         book = new Notebook;
+        remove((SAVE_FILE + ".bad").c_str());   //windows will not rename over an old one
         rename(SAVE_FILE.c_str(), (SAVE_FILE + ".bad").c_str());
     }
     Notebook& nb = *book;
@@ -169,6 +182,7 @@ int main() {
                                  "  [!] That note is in neither version.\n"};
             int r = nb.diff(name, older, newer, out);
             cout << (r == 0 ? out : msg[r]);
+            if (r == 0 && !hasChanges(out)) cout << "  (no changes)\n";
             break;
         }
         case 11: {
@@ -197,12 +211,13 @@ int main() {
             });
             break;
         case 15:
-            exportGraph(nb, "graph.html");
-            cout << "  Wrote graph.html. Open it in a browser.\n";
+            if (exportGraph(nb, "graph.html")) cout << "  Wrote graph.html. Open it in a browser.\n";
+            else cout << "  [!] Could not write graph.html.\n";
             break;
         default:
             cout << "  [!] Please type a number from the menu.\n";
         }
+        saveNotebook(nb, SAVE_FILE);   //save after every step so closing the window loses nothing
     }
 
     if (saveNotebook(nb, SAVE_FILE)) cout << "  Saved to " << SAVE_FILE << ".\n";

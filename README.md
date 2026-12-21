@@ -78,20 +78,20 @@ History prints newest first, ordered by when each commit was made.
 
 A merge compares each note with the commit both branches started from. A note changed on one side only takes that change, deletes included. A note changed on both sides is a clash: the merged branch's text wins and the program tells you how many clashed.
 
-Your work is saved to `chronicle.dat` when you exit and loaded again when you start. That includes every commit, every branch and any edits you haven't committed yet. Undo history is not saved. If the file is damaged, Chronicle renames it to `chronicle.dat.bad` and starts empty, so nothing gets overwritten.
+Your work is saved to `chronicle.dat` after every menu step and loaded again when you start. That includes every commit, every branch and any edits you haven't committed yet. Undo history is not saved. If the file is damaged (even a made-up length of billions of characters), Chronicle renames it to `chronicle.dat.bad` and starts empty, so nothing gets overwritten.
 
 Option 15 writes `graph.html`, which shows every commit on every branch with merges marked. Open it in a browser.
 
 ## Tests
 
-`tests.cpp` has 86 checks. They cover normal use, boundary cases (empty structures, nothing to undo, 1,000 inserts that force rehashing) and invalid input.
+`tests.cpp` has 89 checks. They cover normal use, boundary cases (empty structures, nothing to undo, 1,000 inserts that force rehashing) and invalid input, including damaged save files and notes too long to diff.
 
 ```
 g++ -std=c++17 tests.cpp -o tests
 ./tests
 ```
 
-The last line should read `86 passed, 0 failed`.
+The last line should read `89 passed, 0 failed`.
 
 ## Demo
 
